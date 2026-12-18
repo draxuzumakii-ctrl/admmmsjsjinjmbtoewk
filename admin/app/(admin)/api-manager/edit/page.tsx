@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useEffect, useState, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { PageHeader } from '@/components/PageHeader';
@@ -11,15 +11,16 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { toast } from 'sonner';
 
-export default function EditApiPage() {
+function EditApiContent() {
   const router = useRouter();
-  const params = useParams();
-  const id = params.id as string;
+  const searchParams = useSearchParams();
+  const id = searchParams.get('id') || '';
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: '', provider: '', baseUrl: '', secretRef: '' });
 
   useEffect(() => {
+    if (!id) { router.push('/api-manager'); return; }
     (async () => {
       try {
         const snap = await getDoc(doc(db, 'apis', id));
@@ -56,5 +57,13 @@ export default function EditApiPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function EditApiPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner className="py-12" size="lg" />}>
+      <EditApiContent />
+    </Suspense>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useEffect, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { PageHeader } from '@/components/PageHeader';
@@ -9,13 +9,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 
-export default function UserDetailPage() {
-  const params = useParams();
-  const uid = params.uid as string;
+function UserDetailContent() {
+  const searchParams = useSearchParams();
+  const uid = searchParams.get('uid') || '';
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
+    if (!uid) { setLoading(false); return; }
     (async () => {
       try {
         const snap = await getDoc(doc(db, 'users', uid));
@@ -40,5 +41,13 @@ export default function UserDetailPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function UserDetailPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner className="py-12" size="lg" />}>
+      <UserDetailContent />
+    </Suspense>
   );
 }
